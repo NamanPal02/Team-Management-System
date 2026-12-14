@@ -3,9 +3,10 @@ package com.teamflow.service;
 import com.teamflow.entity.Project;
 import com.teamflow.entity.Team;
 import com.teamflow.repository.ProjectRepository;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
-
+@Service
 public class ProjectService {
 
     private final ProjectRepository projectRepository;
