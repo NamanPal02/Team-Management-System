@@ -1,6 +1,4 @@
 package com.teamflow.entity;
-import com.fasterxml.jackson.annotation.JsonAnyGetter;
-import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.teamflow.enums.Role;
 import lombok.*;
 import jakarta.persistence.*;
