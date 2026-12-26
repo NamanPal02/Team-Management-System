@@ -8,6 +8,7 @@ import com.teamflow.repository.TeamRepository;
 import com.teamflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.teamflow.exception.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -54,7 +55,7 @@ public class TeamService {
 
         return teamRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("Team not found"));
+                        new ResourceNotFoundException("Team not found"));
     }
 
     public TeamResponse getTeamResponseById(Long id) {

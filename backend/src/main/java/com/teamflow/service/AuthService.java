@@ -14,6 +14,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.teamflow.security.CustomUserDetailsService;
+import com.teamflow.exception.DuplicateResourceException;
 
 @Service
 public class AuthService {
@@ -37,7 +38,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request){
         if(userRepository.existsByEmail(request.getEmail())){
 
-            throw new IllegalArgumentException(
+            throw new DuplicateResourceException(
                     "Email already registered");
         }
 

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import com.teamflow.exception.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -50,9 +51,8 @@ public class ProjectService {
     public Project getProjectById(Long id) {
 
         return projectRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Project not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Project not found"));
     }
 
     public ProjectResponse getProjectResponseById(Long id) {

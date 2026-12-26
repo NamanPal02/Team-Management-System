@@ -2,6 +2,7 @@ package com.teamflow.service;
 
 import com.teamflow.entity.User;
 import com.teamflow.dto.UserResponse;
+import com.teamflow.exception.ResourceNotFoundException;
 import com.teamflow.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
@@ -28,7 +29,7 @@ public class UserService {
 
         User user = userRepository.findById(id)
                 .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                        new ResourceNotFoundException("User not found"));
 
         return convertToResponse(user);
     }

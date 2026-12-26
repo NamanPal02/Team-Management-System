@@ -8,3 +8,12 @@ dist/
 .env
 .env.*
 application-local.properties
+# Sensitive configuration
+.env
+.env.*
+!.env.example
+application-local.properties
+
+# IDE configuration
+.idea/
+*.iml

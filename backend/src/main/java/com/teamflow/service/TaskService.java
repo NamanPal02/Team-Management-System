@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
+import com.teamflow.exception.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -57,9 +58,7 @@ public class TaskService {
     public Task getTaskById(Long id) {
 
         return taskRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Task not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Task not found"));
     }
 
     public TaskResponse getTaskResponseById(Long id) {

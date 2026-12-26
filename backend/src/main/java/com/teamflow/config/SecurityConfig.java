@@ -1,5 +1,6 @@
 package com.teamflow.config;
 
+import com.teamflow.security.CustomAccessDeniedHandler;
 import com.teamflow.security.JwtAuthenticationFilter;
 
 import org.springframework.context.annotation.Bean;
@@ -7,7 +8,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 
 import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
 
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -15,6 +15,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import com.teamflow.security.CustomAuthenticationEntryPoint;
+
 
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
@@ -24,11 +26,21 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
+    private final CustomAccessDeniedHandler customAccessDeniedHandler;
+
 
     public SecurityConfig(
-            JwtAuthenticationFilter jwtAuthenticationFilter) {
+            JwtAuthenticationFilter jwtAuthenticationFilter,
+            CustomAuthenticationEntryPoint customAuthenticationEntryPoint,
+            CustomAccessDeniedHandler customAccessDeniedHandler
+            ) {
 
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+
+        this.customAuthenticationEntryPoint = customAuthenticationEntryPoint;
+
+        this.customAccessDeniedHandler = customAccessDeniedHandler;
     }
 
     @Bean
@@ -51,6 +63,7 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
+
 
         http
                 .csrf(csrf -> csrf.disable())
@@ -97,19 +110,10 @@ public class SecurityConfig {
                 )
 
                 .exceptionHandling(exception -> exception
-
-                        .authenticationEntryPoint(
-                                (request, response, ex) ->
-                                        response.sendError(
-                                                HttpStatus.UNAUTHORIZED.value(),
-                                                "Authentication required"))
-
-                        .accessDeniedHandler(
-                                (request, response, ex) ->
-                                        response.sendError(
-                                                HttpStatus.FORBIDDEN.value(),
-                                                "Access denied"))
+                        .authenticationEntryPoint(customAuthenticationEntryPoint)
+                        .accessDeniedHandler(customAccessDeniedHandler)
                 )
+
 
                 .addFilterBefore(
                         jwtAuthenticationFilter,
