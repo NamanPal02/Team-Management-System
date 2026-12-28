@@ -73,7 +73,13 @@ public class TaskController {
         return ResponseEntity.ok(
                 taskService.updateTaskStatus(id, status));
     }
+    @PatchMapping("/{id}/unassign")
+    public ResponseEntity<TaskResponse> unassignTask(
+            @PathVariable("id") Long id) {
 
+        return ResponseEntity.ok(
+                taskService.unassignTask(id));
+    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(
             @PathVariable("id") Long id) {

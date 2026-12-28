@@ -16,6 +16,13 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.teamflow.security.CustomAuthenticationEntryPoint;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+
+import java.util.Arrays;
+import java.util.List;
 
 
 import org.springframework.security.web.SecurityFilterChain;
@@ -28,7 +35,8 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
     private final CustomAccessDeniedHandler customAccessDeniedHandler;
-
+    @Value("${app.cors.allowed-origins}")
+    private String allowedOrigins;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
@@ -42,7 +50,32 @@ public class SecurityConfig {
 
         this.customAccessDeniedHandler = customAccessDeniedHandler;
     }
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
 
+        CorsConfiguration config = new CorsConfiguration();
+
+        config.setAllowedOrigins(
+                Arrays.stream(allowedOrigins.split(","))
+                        .map(String::trim)
+                        .toList());
+
+        config.setAllowedMethods(List.of(
+                "GET", "POST", "PUT",
+                "PATCH", "DELETE", "OPTIONS"));
+
+        config.setAllowedHeaders(List.of(
+                "Authorization", "Content-Type"));
+
+        config.setAllowCredentials(false);
+
+        UrlBasedCorsConfigurationSource source =
+                new UrlBasedCorsConfigurationSource();
+
+        source.registerCorsConfiguration("/**", config);
+
+        return source;
+    }
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -66,6 +99,10 @@ public class SecurityConfig {
 
 
         http
+
+                .cors(cors -> cors.configurationSource(
+                        corsConfigurationSource()))
+                .csrf(csrf -> csrf.disable())
                 .csrf(csrf -> csrf.disable())
 
                 .sessionManagement(session -> session
@@ -73,6 +110,16 @@ public class SecurityConfig {
                                 SessionCreationPolicy.STATELESS))
 
                 .authorizeHttpRequests(auth -> auth
+
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/users/*/role"
+                        ).hasRole("ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/dashboard"
+                        ).hasAnyRole("ADMIN", "MANAGER", "MEMBER")
 
                         .requestMatchers(
                                 HttpMethod.POST,
@@ -85,9 +132,13 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.DELETE,
+                                "/api/teams/*/members/*"
+                        ).hasAnyRole("ADMIN", "MANAGER")
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
                                 "/api/teams/**"
                         ).hasRole("ADMIN")
-
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/teams/**",
@@ -105,7 +156,17 @@ public class SecurityConfig {
                                 "/api/projects/**",
                                 "/api/tasks/**"
                         ).hasAnyRole("ADMIN", "MANAGER")
+                        .requestMatchers(
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**"
+                        ).permitAll()
 
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/actuator/health"
+                        ).permitAll()
                         .anyRequest().denyAll()
                 )
 

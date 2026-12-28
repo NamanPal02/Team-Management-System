@@ -4,13 +4,15 @@ import com.teamflow.dto.ProjectRequest;
 import com.teamflow.dto.ProjectResponse;
 import com.teamflow.entity.Project;
 import com.teamflow.entity.Team;
+import com.teamflow.entity.User;
 import com.teamflow.repository.ProjectRepository;
+import com.teamflow.repository.TaskRepository;
+import com.teamflow.exception.ResourceNotFoundException;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
-import com.teamflow.exception.ResourceNotFoundException;
 
 import java.util.List;
 
@@ -20,13 +22,19 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final TeamService teamService;
+    private final TaskRepository taskRepository;
+    private final ResourceAccessService accessService;
 
     public ProjectService(
             ProjectRepository projectRepository,
-            TeamService teamService) {
+            TeamService teamService,
+            TaskRepository taskRepository,
+            ResourceAccessService accessService) {
 
         this.projectRepository = projectRepository;
         this.teamService = teamService;
+        this.taskRepository = taskRepository;
+        this.accessService = accessService;
     }
 
     @Transactional
@@ -36,23 +44,31 @@ public class ProjectService {
 
         mapRequest(project, request);
 
-        return convertToResponse(
-                projectRepository.save(project));
+        return convertToResponse(projectRepository.save(project));
     }
 
     public List<ProjectResponse> getAllProjects() {
 
+        User currentUser = accessService.getCurrentUser();
+
         return projectRepository.findAll()
                 .stream()
+                .filter(project -> accessService.canReadTeam(
+                        project.getTeam(), currentUser))
                 .map(this::convertToResponse)
                 .toList();
     }
 
     public Project getProjectById(Long id) {
 
-        return projectRepository.findById(id)
+        Project project = projectRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Project not found"));
+                        new ResourceNotFoundException(
+                                "Project not found"));
+
+        accessService.requireReadTeam(project.getTeam());
+
+        return project;
     }
 
     public ProjectResponse getProjectResponseById(Long id) {
@@ -66,24 +82,44 @@ public class ProjectService {
 
         Project project = getProjectById(id);
 
+        accessService.requireManageTeam(project.getTeam());
+
+        if (!project.getTeam().getId().equals(request.teamId())
+                && taskRepository.existsByProject_Id(id)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Cannot move a project containing tasks");
+        }
+
         mapRequest(project, request);
 
-        return convertToResponse(
-                projectRepository.save(project));
+        return convertToResponse(projectRepository.save(project));
     }
 
     @Transactional
     public void deleteProject(Long id) {
 
-        projectRepository.delete(getProjectById(id));
+        Project project = getProjectById(id);
+
+        accessService.requireManageTeam(project.getTeam());
+
+        if (taskRepository.existsByProject_Id(id)) {
+
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Delete project tasks first");
+        }
+
+        projectRepository.delete(project);
     }
 
     private void mapRequest(
             Project project, ProjectRequest request) {
 
-        if (request.startDate() != null &&
-                request.endDate() != null &&
-                request.endDate().isBefore(request.startDate())) {
+        if (request.startDate() != null
+                && request.endDate() != null
+                && request.endDate().isBefore(request.startDate())) {
 
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
@@ -91,6 +127,8 @@ public class ProjectService {
         }
 
         Team team = teamService.getTeamById(request.teamId());
+
+        accessService.requireManageTeam(team);
 
         project.setName(request.name());
         project.setDescription(request.description());
